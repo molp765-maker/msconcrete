@@ -821,6 +821,59 @@ body{font-family:'DM Sans',sans-serif}
   .qf-title{font-size:34px}
 }
 
+
+/* Projects: scroll-driven "camera" showcase (enabled by app.js; the grid above is the fallback) */
+.projects-track.is-scrolly{
+  position:relative;
+  height:calc(var(--proj-count,5) * 100vh);
+  height:calc(var(--proj-count,5) * 100svh);
+  margin:0 calc(50% - 50vw);
+}
+.is-scrolly .projects-grid{
+  position:sticky;top:0;display:block;max-width:none;margin:0;
+  height:100vh;height:100svh;overflow:hidden;
+  perspective:1400px;perspective-origin:50% 40%;
+}
+.is-scrolly .proj-card{
+  position:absolute;inset:0;border-radius:0;
+  transform-origin:50% 100%;will-change:transform,clip-path;
+  backface-visibility:hidden;
+}
+.is-scrolly .proj-card img{
+  min-height:0;height:100%;transition:none;will-change:transform;
+  filter:brightness(.72) contrast(1.08) saturate(.85);
+}
+.is-scrolly .proj-card:hover img{filter:brightness(.72) contrast(1.08) saturate(.85)}
+.is-scrolly .proj-card::after{
+  content:'';position:absolute;inset:0;background:#000;
+  opacity:var(--dim,0);pointer-events:none;
+}
+.is-scrolly .proj-overlay{
+  background:linear-gradient(to top,rgba(10,9,6,.92) 0%,rgba(10,9,6,.35) 45%,rgba(10,9,6,.05) 75%,transparent 100%);
+}
+.is-scrolly .proj-info{
+  max-width:1200px;margin:0 auto;padding:0 48px 96px;
+  will-change:transform,opacity;
+}
+.is-scrolly .proj-title{font-size:clamp(36px,6vw,84px);line-height:1}
+.is-scrolly .proj-sub{
+  opacity:1;transform:none;max-width:46ch;
+  font-size:16px;line-height:1.6;margin-top:16px;
+}
+.proj-progress{
+  position:absolute;right:48px;bottom:96px;z-index:5;
+  display:flex;align-items:center;gap:14px;
+  font-family:var(--font-minor);font-size:12px;letter-spacing:.16em;color:var(--off);
+  pointer-events:none;
+}
+.proj-progress-bar{width:96px;height:1px;background:rgba(240,237,232,.2);position:relative;overflow:hidden}
+.proj-progress-bar span{position:absolute;inset:0;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+.proj-progress b{color:var(--white);font-weight:500}
+@media(max-width:768px){
+  .is-scrolly .proj-info{padding:0 24px 120px}
+  .is-scrolly .proj-sub{font-size:15px}
+  .proj-progress{left:24px;right:auto;bottom:72px}
+}
 </style>
 </head>
 <body>
@@ -1003,6 +1056,7 @@ body{font-family:'DM Sans',sans-serif}
     <h2 class="sec-title reveal delay-1">Projects That<br>Speak for<br>Themselves.</h2>
     <p class="sec-body reveal delay-2">A selection of completed projects across residential and commercial work in Auckland and the wider region. Every image is a real job — no renders, no stock photos.</p>
   </div>
+  <div class="projects-track" id="projectsTrack">
   <div class="projects-grid">
     <div class="proj-card reveal">
       <img src="images/project-waterfront.jpg" alt="Commercial slab pour beside Auckland harbour with cranes and scaffolding" loading="lazy">
@@ -1049,6 +1103,7 @@ body{font-family:'DM Sans',sans-serif}
         <div class="proj-sub">Wide concrete footpath laid across a commercial development — council-compliant, expansion-jointed, and broom finished.</div>
       </div>
     </div>
+  </div>
   </div>
   <div class="section-cta reveal">
     <p>Planning something similar? We'll visit your site and give you a written, itemised quote.</p>

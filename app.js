@@ -158,7 +158,92 @@ const page = {
     });
   },
 
+  // Projects: a pinned stage whose "camera" zooms in on the first job, then hands off
+  // from one project to the next as you scroll (wide shot -> close-up -> tilt away).
+  initProjectsScroll() {
+    const track = document.getElementById('projectsTrack');
+    if (!track || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stage = track.querySelector('.projects-grid');
+    const cards = [...stage.querySelectorAll('.proj-card')];
+    const n = cards.length;
+    if (n < 2) return;
+
+    cards.forEach(card => {
+      card.classList.remove('reveal', 'delay-1', 'delay-2', 'delay-3', 'delay-4');
+      card.querySelector('img').loading = 'eager';
+    });
+    track.style.setProperty('--proj-count', n);
+    track.classList.add('is-scrolly');
+
+    const progress = document.createElement('div');
+    progress.className = 'proj-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    progress.innerHTML = '<b>01</b><div class="proj-progress-bar"><span></span></div><span>' + String(n).padStart(2, '0') + '</span>';
+    stage.appendChild(progress);
+    const counter = progress.querySelector('b');
+    const bar = progress.querySelector('.proj-progress-bar span');
+
+    const parts = cards.map(card => ({
+      card,
+      img: card.querySelector('img'),
+      info: card.querySelector('.proj-info'),
+    }));
+    const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    // Each project owns one viewport of scroll: hold, hand off to the next, hold.
+    const handoff = (s, i) => ease(clamp((s - (i - 1) - 0.3) / 0.55));
+
+    let ticking = false;
+    const render = () => {
+      ticking = false;
+      const vh = window.innerHeight;
+      const rect = track.getBoundingClientRect();
+      if (rect.bottom < -vh || rect.top > vh * 1.5) return;
+
+      const intro = ease(clamp(1 - rect.top / vh));                 // stage sliding into view
+      const p = clamp(-rect.top / Math.max(1, rect.height - vh));    // pinned progress
+      const s = p * (n - 1);
+
+      parts.forEach(({ card, img, info }, i) => {
+        const enter = i === 0 ? 1 : handoff(s, i);
+        const exit = i === n - 1 ? 0 : handoff(s, i + 1);
+        const drift = clamp(s - i + 1, 0, 2) / 2;                     // slow dolly while on screen
+
+        if (i === 0) {
+          const k = 1 - intro;
+          card.style.clipPath = `inset(${k * 14}% ${k * 9}% ${k * 6}% ${k * 9}% round ${k * 28}px)`;
+        } else {
+          card.style.clipPath = enter >= 1 ? 'none' : `inset(${(1 - enter) * 100}% 0 0 0)`;
+        }
+        card.style.visibility = enter <= 0 ? 'hidden' : 'visible';
+        card.style.transform = exit > 0
+          ? `translate3d(0, ${-exit * 6}%, 0) scale(${1 - exit * 0.1}) rotateX(${exit * 10}deg)`
+          : 'none';
+        card.style.setProperty('--dim', (exit * 0.7).toFixed(3));
+
+        const zoom = (i === 0 ? 1.22 - 0.16 * intro : 1.06 + 0.2 * (1 - enter)) - 0.05 * drift;
+        img.style.transform = `translate3d(0, ${(1 - enter) * 8 - drift * 2}%, 0) scale(${zoom.toFixed(4)})`;
+
+        const textIn = i === 0 ? clamp((intro - 0.55) / 0.45) : clamp((enter - 0.5) / 0.5);
+        info.style.opacity = (textIn * (1 - clamp(exit * 2))).toFixed(3);
+        info.style.transform = `translate3d(0, ${(1 - textIn) * 40}px, 0)`;
+      });
+
+      const active = Math.min(n - 1, Math.round(s));
+      counter.textContent = String(active + 1).padStart(2, '0');
+      bar.style.transform = `scaleX(${((s + 1) / n).toFixed(4)})`;
+      progress.style.opacity = clamp((intro - 0.6) / 0.4).toFixed(3);
+    };
+    const request = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(render); }
+    };
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    render();
+  },
+
   init() {
+    page.initProjectsScroll();
     page.initGallery();
     page.initCertificate();
     page.initQuoteForm();
